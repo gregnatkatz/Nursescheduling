@@ -30,46 +30,47 @@ This comprehensive UKG integration simulation demonstrates a nurse-centric sched
 ## Screenshots & Workflow Demonstrations
 
 ### 1. Main Dashboard - Overview & Analytics
-![Main Dashboard](/home/ubuntu/screenshots/localhost_5173_150615.png)
+![Main Dashboard](screenshot_1_main_dashboard.png)
 
 The main dashboard provides:
-- **Teams Chat**: 3 active conversations with AI processing
+- **Teams Chat**: 6 active conversations with AI processing
 - **Fairness Score**: 87.2% system-wide equity metrics
 - **Emergency Coverage**: 2 active requests being processed
 - **Admin Panel**: 5 nurses managed with full profiles
-- **AI Models Performance**: Real-time confidence scores across all models
-- **Recent Activity**: Latest scheduling interactions with timestamps
+- **AI Models Performance**: Real-time confidence scores across all models (Microsoft Copilot 95%, OpenAI O3 96%, GPT-4 92%, OpenAI O3 Mini 89%, DeepSeek 88%)
+- **Recent Activity**: Latest scheduling interactions with timestamps showing Azure AI voice processing
 
-### 2. Microsoft Teams Interface - Conversational AI
-![Teams Interface](/home/ubuntu/screenshots/localhost_5173_150625.png)
+### 2. Microsoft Teams Interface - Conversational AI with Azure AI Voice Integration
+![Teams Interface](screenshot_2_teams_interface.png)
 
 The Teams interface demonstrates:
-- **Voice & Text Interface**: Natural language processing for scheduling requests
+- **Voice & Text Interface**: Natural language processing for scheduling requests with real Azure AI integration
 - **AI Model Selection**: Choose between Copilot, GPT-4, O3, O3 Mini, DeepSeek
 - **Nurse Selection**: Individual nurse context for personalized responses
-- **Quick Voice Commands**: Pre-configured common requests
-- **UKG Integration Status**: Real-time connection monitoring
-- **Conversation History**: Complete audit trail with AI model attribution
+- **Quick Voice Commands**: Interactive buttons that trigger real Azure AI voice processing
+- **UKG Integration Status**: Real-time connection monitoring (Connected)
+- **Conversation History**: Complete audit trail showing Azure AI responses like "I've processed your voice request using Azure AI and will handle the necessary scheduling adjustments"
+- **Real Azure AI Processing**: Voice commands like "I can't work tonight" and "Need someone to cover my shift" processed through actual Azure AI endpoint
 
 ### 3. Calendar View - Schedule Management
-![Calendar View](/home/ubuntu/screenshots/localhost_5173_150714.png)
+![Calendar View](screenshot_3_calendar_view.png)
 
 The calendar interface shows:
-- **Weekly Schedule Grid**: Visual representation of all nurse assignments
+- **Weekly Schedule Grid**: Visual representation of all nurse assignments (Sarah Johnson, Mike Chen, Jessica Martinez, Tom Wilson, Lisa Rodriguez)
 - **Shift Types**: Day (D), Night (N), Evening (E) with color coding
 - **Coverage Statistics**: 94% coverage rate, 3 open shifts, 127 overtime hours
 - **Real-time Updates**: Live synchronization with UKG systems
 - **Multi-nurse View**: Complete team visibility across all units
 
 ### 4. Admin Dashboard - Management & Analytics
-![Admin Dashboard](/home/ubuntu/screenshots/localhost_5173_150725.png)
+![Admin Dashboard](screenshot_4_admin_dashboard.png)
 
 The admin dashboard provides:
-- **Key Metrics**: Total nurses, scheduled shifts, AI requests, fairness scores
-- **Unit Overview**: Schedule distribution across ICU, ER, PICU, Medical, Surgical
-- **AI Performance**: Confidence scores and request volumes per model
-- **Recent Changes**: Latest AI-processed scheduling requests with full context
-- **UKG Connection**: Real-time integration status monitoring
+- **Key Metrics**: Total nurses (5), scheduled shifts (0), AI requests (6 processed today), fairness scores (87.2%)
+- **Unit Overview**: Schedule distribution across ICU, ER, PICU, Medical, Surgical units
+- **AI Performance**: Confidence scores and request volumes per model (Microsoft Copilot 95%, OpenAI O3 96%, GPT-4 92%, etc.)
+- **Recent Changes**: Latest AI-processed scheduling requests showing Azure AI voice integration working
+- **UKG Connection**: Real-time integration status monitoring (Connected)
 
 ## Step-by-Step Microsoft Teams + Copilot Integration Guide
 
@@ -302,52 +303,156 @@ The admin dashboard provides:
    curl -X GET "https://nurse-scheduling-api.azurewebsites.net/api/ukg/sync-status"
    ```
 
-## Local Development Setup
+## Complete Installation Guide for Laypeople
 
-### Backend Setup
+### Prerequisites
+Before starting, ensure you have the following installed on your system:
+
+1. **Node.js 18 or higher**: Download from https://nodejs.org/
+2. **Python 3.12**: Download from https://python.org/downloads/
+3. **Git**: Download from https://git-scm.com/downloads
+4. **Poetry** (Python package manager): Install with `curl -sSL https://install.python-poetry.org | python3 -`
+
+### Step 1: Clone and Setup the Project
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd nurse-scheduling-ai
+
+# Checkout the correct branch
+git checkout devin/1758294687-ukg-teams-copilot-simulation
+```
+
+### Step 2: Backend Setup with Azure AI Integration
+
 ```bash
 # Navigate to backend directory
 cd nurse-scheduling-backend
 
-# Install dependencies
+# Install Python dependencies
 poetry install
 
-# Start development server
-poetry run fastapi dev app/main.py --host 0.0.0.0 --port 8000
+# Install additional required packages
+poetry add httpx fastapi uvicorn
+
+# Start the backend server
+poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Frontend Setup
+**Important**: The backend includes Azure AI voice integration with the following endpoint:
+- **Azure AI Endpoint**: `https://pharma-agents-jnj-resource.services.ai.azure.com/models/chat/completions?api-version=2024-05-01-preview`
+- **API Key**: Pre-configured in the application
+
+### Step 3: Frontend Setup
+
 ```bash
-# Navigate to frontend directory
+# Open a new terminal and navigate to frontend directory
 cd nurse-scheduling-frontend
 
-# Install dependencies
+# Install Node.js dependencies
 npm install
 
-# Start development server
+# Configure environment variables
+echo "VITE_API_BASE_URL=http://localhost:8000" > .env
+
+# Start the frontend development server
 npm run dev
 ```
 
-### Access Points
+### Step 4: Access the Application
+
+Once both servers are running, access the application at:
 - **Frontend Application**: http://localhost:5173
 - **Backend API**: http://localhost:8000
 - **API Documentation**: http://localhost:8000/docs
 
+### Step 5: Test Azure AI Voice Integration
+
+1. Navigate to http://localhost:5173
+2. Click on the "Teams" tab in the navigation
+3. Use the "Quick Voice Commands" buttons to test Azure AI integration:
+   - "I can't work tonight"
+   - "Need someone to cover my shift"
+   - "Can I swap Thursday with someone"
+   - "I'm available for overtime"
+4. Verify that responses show "I've processed your voice request using Azure AI..."
+
+### Troubleshooting
+
+**Backend Issues:**
+```bash
+# If poetry is not found, install it:
+curl -sSL https://install.python-poetry.org | python3 -
+
+# If dependencies fail to install:
+poetry install --no-dev
+
+# If server won't start:
+poetry run python -m pip install fastapi uvicorn httpx
+poetry run uvicorn app.main:app --reload
+```
+
+**Frontend Issues:**
+```bash
+# If npm install fails:
+npm cache clean --force
+npm install
+
+# If development server won't start:
+npm run build
+npm run preview
+```
+
+**Azure AI Integration Issues:**
+- Verify the backend is running on port 8000
+- Check that the frontend .env file points to the correct backend URL
+- Ensure voice commands trigger responses in the conversation history
+
 ## API Endpoints
 
 ### Core Scheduling Endpoints
-- `POST /api/copilot/process-request` - Process natural language scheduling requests
+- `GET /` - Health check and feature overview
+- `POST /api/copilot/process-request` - Process natural language scheduling requests with Azure AI integration
+- `POST /api/voice/process-request` - **NEW**: Process voice requests through real Azure AI endpoint
 - `GET /api/nurses` - Retrieve nurse profiles and information
 - `POST /api/emergency-coverage` - Handle emergency shift coverage requests
 - `GET /api/fairness-metrics` - Calculate and retrieve fairness scores
 - `GET /api/ukg/sync-status` - Check UKG integration status
 - `POST /api/ukg/sync-schedule` - Synchronize schedule data with UKG
+- `GET /api/teams/conversation-history` - Retrieve Teams conversation history
+
+### Azure AI Integration Endpoints
+- `POST /api/voice/process-request` - **Primary Voice Endpoint**: Processes voice requests through Azure AI
+  ```json
+  {
+    "message": "I can't work tonight",
+    "nurse_id": "N001",
+    "context": "emergency_request"
+  }
+  ```
+- `POST /api/copilot/process-request` - Enhanced with Azure AI processing
+  ```json
+  {
+    "message": "Need someone to cover my shift",
+    "nurse_id": "N002", 
+    "ai_model": "microsoft-copilot"
+  }
+  ```
 
 ### AI Model Integration
-- `POST /api/ai/gpt4/process` - Process requests with GPT-4
-- `POST /api/ai/o3/process` - Process requests with OpenAI O3
-- `POST /api/ai/deepseek/process` - Process requests with DeepSeek
-- `POST /api/ai/copilot/process` - Process requests with Microsoft Copilot
+- **Microsoft Copilot**: Integrated with Azure AI Foundry
+- **GPT-4**: OpenAI integration with confidence scoring
+- **OpenAI O3**: Latest model integration
+- **OpenAI O3 Mini**: Optimized version for faster responses
+- **DeepSeek**: Alternative AI model for comparison
+
+### Real Azure AI Configuration
+The application is configured with the following Azure AI settings:
+- **Endpoint**: `https://pharma-agents-jnj-resource.services.ai.azure.com/models/chat/completions?api-version=2024-05-01-preview`
+- **Authentication**: Bearer token authentication
+- **Model**: Chat completions with healthcare-optimized responses
+- **Integration**: Real-time voice processing with natural language understanding
 
 ## Key Features Demonstrated
 
