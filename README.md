@@ -506,7 +506,11 @@ The main dashboard provides:
 - **AI Models Performance**: Real-time confidence scores across all models (Microsoft Copilot 95%, OpenAI O3 96%, GPT-4 92%, OpenAI O3 Mini 89%, DeepSeek 88%)
 - **Recent Activity**: Latest scheduling interactions with timestamps showing Azure AI voice processing
 
-### 2. Microsoft Teams Interface - Conversational AI with Azure AI Voice Integration
+### 2. Microsoft Teams Interface - Working Copilot Integration (VERIFIED)
+![Teams Interface - Real API Calls](screenshots/teams_copilot_working_interface.png)
+*Verified working Teams interface showing real Copilot API calls with 95% confidence responses, actual conversation history with timestamps, Azure AI integration, and UKG sync status*
+
+### 3. Microsoft Teams Interface - Conversational AI with Azure AI Voice Integration
 ![Teams Interface](screenshot_2_teams_interface.png)
 
 The Teams interface demonstrates:
