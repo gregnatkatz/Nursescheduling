@@ -496,7 +496,7 @@ All extended use cases have been thoroughly tested with real API calls:
 ## Screenshots & Workflow Demonstrations
 
 ### 1. Main Dashboard - Overview & Analytics
-![Main Dashboard](screenshot_1_main_dashboard.png)
+![Main Dashboard](screenshots/screenshot_1_main_dashboard.png)
 
 The main dashboard provides:
 - **Teams Chat**: 6 active conversations with AI processing
@@ -511,7 +511,7 @@ The main dashboard provides:
 *Verified working Teams interface showing real Copilot API calls with 95% confidence responses, actual conversation history with timestamps, Azure AI integration, and UKG sync status*
 
 ### 3. Microsoft Teams Interface - Conversational AI with Azure AI Voice Integration
-![Teams Interface](screenshot_2_teams_interface.png)
+![Teams Interface](screenshots/screenshot_2_teams_interface.png)
 
 The Teams interface demonstrates:
 - **Voice & Text Interface**: Natural language processing for scheduling requests with real Azure AI integration
@@ -522,7 +522,7 @@ The Teams interface demonstrates:
 - **Conversation History**: AI-powered scheduling interactions with confidence scores
 
 ### 3. Calendar View - Schedule Management & Real-Time Updates
-![Calendar View](screenshot_3_calendar_view.png)
+![Calendar View](screenshots/screenshot_3_calendar_view.png)
 
 The calendar interface shows:
 - **Weekly Schedule Grid**: Visual representation of nurse assignments across days
@@ -532,7 +532,7 @@ The calendar interface shows:
 - **Real-Time Updates**: Live sync with UKG systems for immediate schedule changes
 
 ### 4. Admin Dashboard - Management & Analytics
-![Admin Dashboard](screenshot_4_admin_dashboard.png)
+![Admin Dashboard](screenshots/screenshot_4_admin_dashboard.png)
 
 The admin interface provides:
 - **500 Total Nurses**: Complete staff directory with active status tracking
@@ -544,7 +544,7 @@ The admin interface provides:
 - **Recent Schedule Changes**: Latest AI-processed scheduling requests with timestamps
 
 ### 5. Predictive Analytics - Extended Use Cases 4-8
-![Predictive Analytics](screenshot_5_predictive_analytics.png)
+![Predictive Analytics](screenshots/screenshot_5_predictive_analytics.png)
 
 The predictive interface demonstrates all extended use cases:
 
@@ -587,7 +587,7 @@ The predictive interface demonstrates all extended use cases:
 - Medical: 86 | Surgical: 100
 
 ### 3. Calendar View - Schedule Management
-![Calendar View](screenshot_3_calendar_view.png)
+![Calendar View](screenshots/screenshot_3_calendar_view.png)
 
 The calendar interface shows:
 - **Weekly Schedule Grid**: Visual representation of all nurse assignments (Sarah Johnson, Mike Chen, Jessica Martinez, Tom Wilson, Lisa Rodriguez)
@@ -597,7 +597,7 @@ The calendar interface shows:
 - **Multi-nurse View**: Complete team visibility across all units
 
 ### 4. Admin Dashboard - Management & Analytics
-![Admin Dashboard](screenshot_4_admin_dashboard.png)
+![Admin Dashboard](screenshots/screenshot_4_admin_dashboard.png)
 
 The admin dashboard provides:
 - **Key Metrics**: Total nurses (5), scheduled shifts (0), AI requests (6 processed today), fairness scores (87.2%)
