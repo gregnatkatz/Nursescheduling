@@ -9,6 +9,7 @@ from enum import Enum
 import httpx
 import json
 from faker import Faker
+import os
 
 app = FastAPI(title="Nurse Scheduling AI - UKG Integration API", version="1.0.0")
 
@@ -188,7 +189,7 @@ schedule_requests_db = {}
 coverage_requests_db = {}
 
 AZURE_AI_ENDPOINT = "https://pharma-agents-jnj-resource.services.ai.azure.com/models/chat/completions?api-version=2024-05-01-preview"
-AZURE_AI_API_KEY = "B9f9qIvcuYUMOsy9dJz1rs17sa0prHQlFR2y4Hd0FUhM2dLiEo8PJQQJ99BFACHYHv6XJ3w3AAAAACOGYQj8"
+AZURE_AI_API_KEY = os.getenv("AZURE_AI_API_KEY", "your-azure-ai-api-key-here")
 
 class VoiceRequest(BaseModel):
     audio_text: str
