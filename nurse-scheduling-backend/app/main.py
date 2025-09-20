@@ -8,6 +8,7 @@ import random
 from enum import Enum
 import httpx
 import json
+from faker import Faker
 
 app = FastAPI(title="Nurse Scheduling AI - UKG Integration API", version="1.0.0")
 
@@ -61,6 +62,14 @@ class NurseProfile(BaseModel):
     experience_years: int
     fairness_score: float
     contact_phone: str
+    role: str
+    specialties: List[str]
+    education_level: str
+    hire_date: str
+    availability_score: float
+    performance_rating: float
+    languages: List[str]
+    shift_preferences: Dict[str, float]
 
 class ScheduleRequest(BaseModel):
     nurse_id: str
@@ -85,58 +94,95 @@ class AIResponse(BaseModel):
     extracted_data: Dict[str, Any]
     suggested_actions: List[str]
 
-nurses_db = {
-    "N001": NurseProfile(
-        employee_id="N001",
-        name="Sarah Johnson",
-        certifications=["RN", "ACLS", "PALS"],
-        preferred_shifts=[ShiftType.DAY],
-        home_unit=Unit.ICU,
-        experience_years=5,
-        fairness_score=0.85,
-        contact_phone="+1-555-0101"
-    ),
-    "N002": NurseProfile(
-        employee_id="N002",
-        name="Mike Chen",
-        certifications=["RN", "BLS", "ACLS"],
-        preferred_shifts=[ShiftType.NIGHT],
-        home_unit=Unit.ER,
-        experience_years=8,
-        fairness_score=0.92,
-        contact_phone="+1-555-0102"
-    ),
-    "N003": NurseProfile(
-        employee_id="N003",
-        name="Jessica Martinez",
-        certifications=["RN", "PALS", "NRP"],
-        preferred_shifts=[ShiftType.EVENING],
-        home_unit=Unit.PICU,
-        experience_years=3,
-        fairness_score=0.78,
-        contact_phone="+1-555-0103"
-    ),
-    "N004": NurseProfile(
-        employee_id="N004",
-        name="Tom Wilson",
-        certifications=["RN", "ACLS"],
-        preferred_shifts=[ShiftType.DAY, ShiftType.NIGHT],
-        home_unit=Unit.ICU,
-        experience_years=12,
-        fairness_score=0.88,
-        contact_phone="+1-555-0104"
-    ),
-    "N005": NurseProfile(
-        employee_id="N005",
-        name="Lisa Rodriguez",
-        certifications=["RN", "BLS", "TNCC"],
-        preferred_shifts=[ShiftType.NIGHT],
-        home_unit=Unit.ER,
-        experience_years=6,
-        fairness_score=0.91,
-        contact_phone="+1-555-0105"
-    )
-}
+def generate_nurse_database():
+    """Generate 500 realistic nurse profiles using Faker"""
+    fake = Faker()
+    nurses = {}
+    
+    nursing_roles = ["RN", "LPN", "Charge Nurse", "Float Pool", "Travel Nurse", "Per Diem", "Staff Nurse", "Senior Nurse"]
+    base_certifications = ["RN", "LPN", "BLS", "ACLS", "PALS", "NRP", "TNCC", "CEN", "CCRN", "PCCN"]
+    specialty_certifications = ["ECMO", "IABP", "Hemodynamics", "Stroke Certified", "Trauma Certified", "Pediatric Advanced Life Support"]
+    specialties = ["Critical Care", "Emergency Medicine", "Pediatrics", "Neonatal", "Cardiac", "Trauma", "Medical-Surgical", "Oncology", "Orthopedics"]
+    education_levels = ["ADN", "BSN", "MSN", "DNP", "PhD"]
+    languages = ["English", "Spanish", "French", "Mandarin", "Arabic", "Portuguese", "Russian", "German", "Italian", "Japanese"]
+    
+    for i in range(1, 501):
+        employee_id = f"N{i:03d}"
+        
+        name = fake.name()
+        experience_years = random.randint(1, 25)
+        
+        if experience_years >= 15:
+            role = random.choice(["Charge Nurse", "Senior Nurse", "Float Pool"])
+        elif experience_years >= 8:
+            role = random.choice(["RN", "Staff Nurse", "Travel Nurse"])
+        elif experience_years >= 3:
+            role = random.choice(["RN", "Staff Nurse"])
+        else:
+            role = random.choice(["RN", "LPN"])
+        
+        certs = ["RN" if role != "LPN" else "LPN", "BLS"]
+        if experience_years >= 2:
+            certs.extend(random.sample(base_certifications[2:], random.randint(1, 3)))
+        if experience_years >= 5:
+            certs.extend(random.sample(specialty_certifications, random.randint(0, 2)))
+        
+        certs = list(set(certs))
+        
+        home_unit = random.choice(list(Unit))
+        unit_specialties = {
+            Unit.ICU: ["Critical Care", "Cardiac", "Trauma"],
+            Unit.ER: ["Emergency Medicine", "Trauma", "Critical Care"],
+            Unit.PICU: ["Pediatrics", "Critical Care", "Neonatal"],
+            Unit.MEDICAL: ["Medical-Surgical", "Oncology", "Cardiac"],
+            Unit.SURGICAL: ["Medical-Surgical", "Orthopedics", "Trauma"]
+        }
+        nurse_specialties = random.sample(unit_specialties.get(home_unit, specialties), random.randint(1, 2))
+        
+        preferred_shifts = random.sample(list(ShiftType), random.randint(1, 2))
+        shift_prefs = {
+            "day": random.uniform(0.3, 1.0),
+            "night": random.uniform(0.2, 0.9),
+            "evening": random.uniform(0.4, 0.8)
+        }
+        
+        fairness_score = random.uniform(0.75, 0.98)
+        availability_score = random.uniform(0.6, 0.95)
+        performance_rating = random.uniform(3.5, 5.0)
+        
+        if experience_years >= 10:
+            education = random.choice(["BSN", "MSN", "DNP"])
+        elif experience_years >= 5:
+            education = random.choice(["ADN", "BSN", "MSN"])
+        else:
+            education = random.choice(["ADN", "BSN"])
+        
+        hire_date = fake.date_between(start_date=f'-{experience_years}y', end_date='today').isoformat()
+        
+        nurse_languages = ["English"] + random.sample([l for l in languages if l != "English"], random.randint(0, 2))
+        
+        nurses[employee_id] = NurseProfile(
+            employee_id=employee_id,
+            name=name,
+            certifications=certs,
+            preferred_shifts=preferred_shifts,
+            home_unit=home_unit,
+            experience_years=experience_years,
+            fairness_score=fairness_score,
+            contact_phone=fake.phone_number(),
+            role=role,
+            specialties=nurse_specialties,
+            education_level=education,
+            hire_date=hire_date,
+            availability_score=availability_score,
+            performance_rating=performance_rating,
+            languages=nurse_languages,
+            shift_preferences=shift_prefs
+        )
+    
+    return nurses
+
+nurses_db = generate_nurse_database()
 
 schedule_requests_db = {}
 coverage_requests_db = {}
@@ -471,4 +517,239 @@ async def get_conversation_history(nurse_id: str):
         "conversations": conversations,
         "total_interactions": len(conversations),
         "satisfaction_score": random.uniform(4.2, 4.9)
+    }
+
+
+@app.get("/api/predictive-staffing/forecast")
+async def get_staffing_forecast():
+    """Use Case 4: Predictive Staffing & Demand Forecasting"""
+    forecast_data = []
+    for i in range(14):  # 2-week forecast
+        date = datetime.now() + timedelta(days=i)
+        predicted_demand = random.randint(45, 65)
+        available_staff = random.randint(40, 70)
+        shortage_risk = max(0, predicted_demand - available_staff)
+        
+        forecast_data.append({
+            "date": date.strftime("%Y-%m-%d"),
+            "predicted_demand": predicted_demand,
+            "available_staff": available_staff,
+            "shortage_risk": shortage_risk,
+            "confidence": random.uniform(0.85, 0.98),
+            "recommended_actions": [
+                "Schedule additional float pool nurses" if shortage_risk > 5 else "Staffing adequate",
+                "Consider overtime incentives" if shortage_risk > 10 else "Monitor closely"
+            ]
+        })
+    
+    return {
+        "forecast_period": "14_days",
+        "forecast_data": forecast_data,
+        "ai_model": "Azure ML Predictive Analytics",
+        "last_updated": datetime.now().isoformat(),
+        "accuracy_score": 0.92
+    }
+
+@app.post("/api/skills-assignment/optimize")
+async def optimize_skills_assignment(assignment_data: Dict[str, Any]):
+    """Use Case 5: Skills-Based Assignment Optimization"""
+    patient_acuity = assignment_data.get("patient_acuity", "moderate")
+    unit_type = assignment_data.get("unit", "ICU")
+    
+    optimized_assignments = []
+    for nurse_id, nurse in nurses_db.items():
+        skill_match = 0.8 if "ICU" in nurse.certifications else 0.6
+        experience_factor = random.uniform(0.7, 1.0)
+        patient_ratio_score = random.uniform(0.8, 1.0)
+        
+        overall_score = (skill_match * 0.4 + experience_factor * 0.3 + patient_ratio_score * 0.3)
+        
+        optimized_assignments.append({
+            "nurse_id": nurse_id,
+            "nurse_name": nurse.name,
+            "assignment_score": overall_score,
+            "recommended_patients": random.randint(4, 6),
+            "skill_match": skill_match,
+            "certifications": nurse.certifications,
+            "rationale": f"Optimal match for {unit_type} with {patient_acuity} acuity patients"
+        })
+    
+    optimized_assignments.sort(key=lambda x: x["assignment_score"], reverse=True)
+    
+    return {
+        "unit": unit_type,
+        "patient_acuity": patient_acuity,
+        "optimized_assignments": optimized_assignments,
+        "ai_model": "Azure AI Skills Matching Engine",
+        "optimization_confidence": 0.94
+    }
+
+@app.get("/api/float-pool/management")
+async def get_float_pool_status():
+    """Use Case 6: Multi-Unit Float Pool Management"""
+    float_pool_data = {
+        "available_nurses": [
+            {
+                "nurse_id": "FP001",
+                "name": "Alex Thompson",
+                "current_location": "Available",
+                "skills": ["ICU", "ER", "Medical"],
+                "distance_to_units": {"ICU": "2 min", "ER": "5 min", "Medical": "3 min"},
+                "preference_score": 0.9
+            },
+            {
+                "nurse_id": "FP002", 
+                "name": "Jordan Lee",
+                "current_location": "PICU",
+                "skills": ["PICU", "ICU", "Surgical"],
+                "distance_to_units": {"PICU": "0 min", "ICU": "4 min", "Surgical": "6 min"},
+                "preference_score": 0.85
+            }
+        ],
+        "unit_demands": {
+            "ICU": {"shortage": 2, "priority": "high", "skills_needed": ["ACLS", "ICU"]},
+            "ER": {"shortage": 1, "priority": "medium", "skills_needed": ["ACLS", "PALS"]},
+            "Medical": {"shortage": 0, "priority": "low", "skills_needed": []},
+            "PICU": {"shortage": 1, "priority": "urgent", "skills_needed": ["PALS", "PICU"]},
+            "Surgical": {"shortage": 0, "priority": "low", "skills_needed": []}
+        },
+        "optimization_recommendations": [
+            {
+                "action": "Assign Alex Thompson to ICU",
+                "rationale": "Perfect skill match, shortest distance, high preference",
+                "impact": "Resolves ICU shortage completely"
+            },
+            {
+                "action": "Keep Jordan Lee in PICU", 
+                "rationale": "Currently addressing urgent PICU shortage",
+                "impact": "Maintains critical pediatric coverage"
+            }
+        ]
+    }
+    
+    return {
+        "float_pool_status": float_pool_data,
+        "ai_model": "Multi-Agent Coordination System",
+        "last_optimization": datetime.now().isoformat(),
+        "efficiency_score": 0.91
+    }
+
+@app.get("/api/compliance/union-contract")
+async def get_union_compliance_status():
+    """Use Case 7: Union Contract Compliance Automation"""
+    compliance_data = {
+        "contract_rules": [
+            {
+                "rule_id": "UC001",
+                "description": "Maximum 60 hours per week including overtime",
+                "compliance_rate": 0.98,
+                "violations": 1,
+                "auto_enforcement": True
+            },
+            {
+                "rule_id": "UC002", 
+                "description": "Minimum 12 hours between shifts",
+                "compliance_rate": 0.95,
+                "violations": 3,
+                "auto_enforcement": True
+            },
+            {
+                "rule_id": "UC003",
+                "description": "Fair rotation of weekend assignments",
+                "compliance_rate": 0.92,
+                "violations": 2,
+                "auto_enforcement": True
+            },
+            {
+                "rule_id": "UC004",
+                "description": "Overtime distribution equity (±10%)",
+                "compliance_rate": 0.89,
+                "violations": 4,
+                "auto_enforcement": True
+            }
+        ],
+        "recent_violations": [
+            {
+                "nurse_id": "N003",
+                "violation": "Scheduled with only 10 hours between shifts",
+                "auto_resolution": "Schedule automatically adjusted, coverage found",
+                "timestamp": (datetime.now() - timedelta(hours=6)).isoformat()
+            }
+        ],
+        "proactive_alerts": [
+            {
+                "alert": "Sarah Johnson approaching 55-hour weekly limit",
+                "recommendation": "Limit additional overtime assignments this week",
+                "priority": "medium"
+            }
+        ]
+    }
+    
+    return {
+        "compliance_status": compliance_data,
+        "overall_compliance_score": 0.935,
+        "ai_model": "Azure AI Document Processing + Rule Engine",
+        "last_audit": datetime.now().isoformat()
+    }
+
+@app.get("/api/nurse-preferences/learning/{nurse_id}")
+async def get_nurse_preference_learning(nurse_id: str):
+    """Use Case 8: Nurse Preference Learning & Personalization"""
+    if nurse_id not in nurses_db:
+        raise HTTPException(status_code=404, detail="Nurse not found")
+    
+    nurse = nurses_db[nurse_id]
+    
+    preference_data = {
+        "learned_patterns": {
+            "preferred_shifts": ["day", "evening"],
+            "preferred_units": ["ICU", "Medical"],
+            "work_life_balance": {
+                "prefers_consecutive_days": True,
+                "max_preferred_consecutive": 3,
+                "preferred_days_off": ["Saturday", "Sunday"]
+            },
+            "overtime_willingness": 0.7,
+            "last_minute_coverage": 0.4,
+            "skill_development_interests": ["ECMO", "Advanced Cardiac Life Support"]
+        },
+        "behavioral_insights": {
+            "response_time_to_requests": "2.3 minutes average",
+            "schedule_change_frequency": "Low (2-3 per month)",
+            "peer_collaboration_score": 0.92,
+            "patient_satisfaction_correlation": 0.89
+        },
+        "personalized_recommendations": [
+            {
+                "type": "schedule_optimization",
+                "recommendation": "Schedule 3 consecutive day shifts followed by 2 days off",
+                "confidence": 0.91,
+                "rationale": "Matches historical preference pattern"
+            },
+            {
+                "type": "professional_development",
+                "recommendation": "ECMO certification course available next month",
+                "confidence": 0.85,
+                "rationale": "Aligns with expressed interest and career growth"
+            },
+            {
+                "type": "work_life_balance",
+                "recommendation": "Avoid scheduling overtime on weeks with family events",
+                "confidence": 0.88,
+                "rationale": "Historical pattern shows decreased satisfaction"
+            }
+        ],
+        "adaptation_metrics": {
+            "preference_accuracy": 0.87,
+            "satisfaction_improvement": 0.23,
+            "schedule_stability": 0.94
+        }
+    }
+    
+    return {
+        "nurse_id": nurse_id,
+        "nurse_name": nurse.name,
+        "preference_learning": preference_data,
+        "ai_model": "Azure AI Memory Management + Behavioral Analysis",
+        "last_updated": datetime.now().isoformat()
     }
