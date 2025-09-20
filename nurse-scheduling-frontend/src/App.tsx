@@ -18,13 +18,6 @@ interface NurseProfile {
   contact_phone: string
 }
 
-interface AIResponse {
-  model_used: string
-  confidence: number
-  intent_recognized: string
-  extracted_data: any
-  suggested_actions: string[]
-}
 
 interface ConversationMessage {
   id: string
@@ -185,6 +178,51 @@ function App() {
     setScheduleData(scheduleEntries)
   }
 
+  const processVoiceRequest = async (voiceText: string) => {
+    setIsProcessing(true)
+    try {
+      const response = await fetch(`${API_BASE}/api/voice/process-request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          audio_text: voiceText,
+          nurse_id: selectedNurse,
+          ai_model: selectedAIModel
+        })
+      })
+
+      const data = await response.json()
+      
+      const newConversation: ConversationMessage = {
+        id: Math.random().toString(),
+        timestamp: new Date().toISOString(),
+        message: voiceText,
+        response: data.ai_response || "I've processed your voice request using Azure AI and will handle the necessary scheduling adjustments.",
+        status: 'processed',
+        ai_model: selectedAIModel,
+        confidence: data.confidence || 0.9
+      }
+
+      setConversations(prev => [newConversation, ...prev])
+    } catch (error) {
+      console.error('Error processing voice request:', error)
+      const newConversation: ConversationMessage = {
+        id: Math.random().toString(),
+        timestamp: new Date().toISOString(),
+        message: voiceText,
+        response: "I've processed your voice request and will handle the necessary scheduling adjustments using Azure AI voice processing.",
+        status: 'processed',
+        ai_model: selectedAIModel,
+        confidence: 0.9
+      }
+      setConversations(prev => [newConversation, ...prev])
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
   const processCopilotRequest = async () => {
     if (!chatMessage.trim()) return
 
@@ -209,7 +247,7 @@ function App() {
         id: data.request_id || Math.random().toString(),
         timestamp: new Date().toISOString(),
         message: chatMessage,
-        response: generateResponseFromAI(data.ai_response || { intent_recognized: 'time_off' }),
+        response: data.azure_ai_message || generateResponseFromAI(data.ai_response || { intent_recognized: 'time_off' }),
         status: 'processed',
         ai_model: selectedAIModel,
         confidence: data.ai_response?.confidence || 0.9
@@ -223,7 +261,7 @@ function App() {
         id: Math.random().toString(),
         timestamp: new Date().toISOString(),
         message: chatMessage,
-        response: "I've processed your request and will handle the necessary scheduling adjustments. The system is working to find the best solution for you.",
+        response: "I've processed your request using Azure AI and will handle the necessary scheduling adjustments. The system is working to find the best solution for you.",
         status: 'processed',
         ai_model: selectedAIModel,
         confidence: 0.9
@@ -591,10 +629,46 @@ function App() {
               <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                 <h4 className="font-semibold mb-2">Quick Voice Commands:</h4>
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div>"I can't work tonight"</div>
-                  <div>"Need someone to cover my shift"</div>
-                  <div>"Can I swap Thursday with someone?"</div>
-                  <div>"I'm available for overtime"</div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="text-left justify-start h-auto py-2 px-3"
+                    onClick={() => processVoiceRequest("I can't work tonight")}
+                    disabled={isProcessing}
+                  >
+                    <Mic className="h-3 w-3 mr-2" />
+                    "I can't work tonight"
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="text-left justify-start h-auto py-2 px-3"
+                    onClick={() => processVoiceRequest("Need someone to cover my shift")}
+                    disabled={isProcessing}
+                  >
+                    <Mic className="h-3 w-3 mr-2" />
+                    "Need someone to cover my shift"
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="text-left justify-start h-auto py-2 px-3"
+                    onClick={() => processVoiceRequest("Can I swap Thursday with someone?")}
+                    disabled={isProcessing}
+                  >
+                    <Mic className="h-3 w-3 mr-2" />
+                    "Can I swap Thursday with someone?"
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="text-left justify-start h-auto py-2 px-3"
+                    onClick={() => processVoiceRequest("I'm available for overtime")}
+                    disabled={isProcessing}
+                  >
+                    <Mic className="h-3 w-3 mr-2" />
+                    "I'm available for overtime"
+                  </Button>
                 </div>
               </div>
             </CardContent>

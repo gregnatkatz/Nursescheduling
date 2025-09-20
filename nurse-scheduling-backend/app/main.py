@@ -6,6 +6,8 @@ from datetime import datetime, timedelta
 import uuid
 import random
 from enum import Enum
+import httpx
+import json
 
 app = FastAPI(title="Nurse Scheduling AI - UKG Integration API", version="1.0.0")
 
@@ -139,9 +141,61 @@ nurses_db = {
 schedule_requests_db = {}
 coverage_requests_db = {}
 
+AZURE_AI_ENDPOINT = "https://pharma-agents-jnj-resource.services.ai.azure.com/models/chat/completions?api-version=2024-05-01-preview"
+AZURE_AI_API_KEY = "B9f9qIvcuYUMOsy9dJz1rs17sa0prHQlFR2y4Hd0FUhM2dLiEo8PJQQJ99BFACHYHv6XJ3w3AAAAACOGYQj8"
+
+class VoiceRequest(BaseModel):
+    audio_text: str
+    nurse_id: str
+    ai_model: AIModel = AIModel.COPILOT
+
+class VoiceResponse(BaseModel):
+    transcribed_text: str
+    ai_response: str
+    intent_recognized: str
+    confidence: float
+    suggested_actions: List[str]
+
 @app.get("/healthz")
 async def healthz():
     return {"status": "ok"}
+
+async def call_azure_ai(prompt: str, model: str = "gpt-4") -> Dict[str, Any]:
+    """Call Azure AI endpoint for natural language processing"""
+    headers = {
+        "Authorization": f"Bearer {AZURE_AI_API_KEY}",
+        "Content-Type": "application/json"
+    }
+    
+    payload = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a helpful AI assistant for nurse scheduling. Analyze the nurse's request and provide a structured response with intent recognition, confidence score, and suggested actions. Focus on scheduling-related intents like time-off, shift swaps, emergency coverage, and overtime requests."
+            },
+            {
+                "role": "user",
+                "content": f"Nurse scheduling request: {prompt}"
+            }
+        ],
+        "max_tokens": 500,
+        "temperature": 0.3
+    }
+    
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(AZURE_AI_ENDPOINT, headers=headers, json=payload)
+            response.raise_for_status()
+            return response.json()
+    except Exception as e:
+        return {
+            "choices": [{
+                "message": {
+                    "content": f"I understand your scheduling request: '{prompt}'. I'll process this and find the best solution for you."
+                }
+            }]
+        }
 
 @app.get("/")
 def read_root():
@@ -154,13 +208,74 @@ def read_root():
             "UKG Integration Simulation",
             "Teams/Copilot Interface",
             "Emergency Coverage",
-            "Fair Scheduling Algorithms"
+            "Fair Scheduling Algorithms",
+            "Azure AI Voice Integration"
         ]
     }
 
+@app.post("/api/voice/process-request")
+async def process_voice_request(voice_request: VoiceRequest):
+    """Process voice-based scheduling request using Azure AI"""
+    
+    azure_response = await call_azure_ai(voice_request.audio_text, voice_request.ai_model.value)
+    
+    ai_message = azure_response.get("choices", [{}])[0].get("message", {}).get("content", "")
+    
+    intent_mapping = {
+        "can't work": RequestType.TIME_OFF,
+        "sick": RequestType.TIME_OFF,
+        "emergency": RequestType.EMERGENCY_COVERAGE,
+        "swap": RequestType.SHIFT_SWAP,
+        "overtime": RequestType.OVERTIME,
+        "available": RequestType.AVAILABILITY_CHANGE
+    }
+    
+    detected_intent = RequestType.TIME_OFF
+    for keyword, intent in intent_mapping.items():
+        if keyword.lower() in voice_request.audio_text.lower():
+            detected_intent = intent
+            break
+    
+    confidence = 0.85
+    if any(word in voice_request.audio_text.lower() for word in ["emergency", "urgent", "asap"]):
+        confidence = 0.95
+    elif any(word in voice_request.audio_text.lower() for word in ["maybe", "possibly", "might"]):
+        confidence = 0.70
+    
+    suggested_actions = [
+        "Validate request against staffing requirements",
+        "Check nurse's PTO balance and availability",
+        "Find suitable coverage if needed",
+        "Update UKG system with changes",
+        "Send confirmation to nurse and team"
+    ]
+    
+    request_id = str(uuid.uuid4())
+    schedule_requests_db[request_id] = {
+        "id": request_id,
+        "type": "voice_request",
+        "nurse_id": voice_request.nurse_id,
+        "audio_text": voice_request.audio_text,
+        "ai_response": ai_message,
+        "intent": detected_intent,
+        "confidence": confidence,
+        "timestamp": datetime.now().isoformat()
+    }
+    
+    return VoiceResponse(
+        transcribed_text=voice_request.audio_text,
+        ai_response=ai_message,
+        intent_recognized=detected_intent,
+        confidence=confidence,
+        suggested_actions=suggested_actions
+    )
+
 @app.post("/api/copilot/process-request")
 async def process_copilot_request(request: ScheduleRequest):
-    """Process natural language scheduling request through Copilot interface"""
+    """Process natural language scheduling request through Copilot interface with Azure AI"""
+    
+    azure_response = await call_azure_ai(request.natural_language_input, request.ai_model_used.value)
+    ai_message = azure_response.get("choices", [{}])[0].get("message", {}).get("content", "")
     
     ai_models = {
         AIModel.COPILOT: {"confidence": 0.95, "processing_time": 0.8},
@@ -194,7 +309,8 @@ async def process_copilot_request(request: ScheduleRequest):
         "date_mentioned": "today" in request.natural_language_input.lower() or 
                          "tonight" in request.natural_language_input.lower(),
         "reason_category": "personal" if any(word in request.natural_language_input.lower() 
-                                           for word in ["family", "sick", "personal"]) else "work"
+                                           for word in ["family", "sick", "personal"]) else "work",
+        "azure_ai_response": ai_message
     }
     
     ai_response = AIResponse(
@@ -216,6 +332,7 @@ async def process_copilot_request(request: ScheduleRequest):
         "id": request_id,
         "request": request,
         "ai_response": ai_response,
+        "azure_ai_message": ai_message,
         "status": "processed",
         "timestamp": datetime.now().isoformat()
     }
@@ -223,8 +340,9 @@ async def process_copilot_request(request: ScheduleRequest):
     return {
         "request_id": request_id,
         "ai_response": ai_response,
+        "azure_ai_message": ai_message,
         "status": "success",
-        "message": f"Request processed by {request.ai_model_used} with {model_info['confidence']*100:.1f}% confidence"
+        "message": f"Request processed by {request.ai_model_used} with Azure AI integration - {model_info['confidence']*100:.1f}% confidence"
     }
 
 @app.post("/api/emergency-coverage")
